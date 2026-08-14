@@ -18,16 +18,24 @@
 ## 安装
 
 ```sh
-# 1. 一次性：把插件目录的 node_modules 建成指向运行时 node_modules 的 junction
-#    （关键！见下方「跨实例陷阱」；运行时路径以你机器上 deepseek-harness-app/runtime 为准）
-Remove-Item dsh-plugin-overview\node_modules -Recurse -Force -ErrorAction SilentlyContinue
-New-Item -ItemType Junction -Path dsh-plugin-overview\node_modules `
-          -Target "C:\...\deepseek-harness-app\runtime\node_modules"
+# 1. 克隆（或复制）仓库到任意目录并进入
+git clone https://github.com/liliuCourier/dsh-plugin-overview.git
+cd dsh-plugin-overview
 
-# 2. 装进当前机器的 web profile（link 方式，改代码即时生效）：
-dsh plugin --profile web add "D:\desktop\DsHarness\dsh-plugin-overview"
+# 2. 一次性：把插件目录的 node_modules 建成指向「dsh 运行时 node_modules」的 junction
+#    （关键！见下方「跨实例陷阱」；<DSH-RUNTIME-NODE_MODULES> = 与 dsh web 进程共用依赖的那棵
+#      node_modules，桌面版通常是 <deepseek-harness-app 安装目录>\runtime\node_modules）
+#    Windows（PowerShell）：
+Remove-Item node_modules -Recurse -Force -ErrorAction SilentlyContinue
+New-Item -ItemType Junction -Path node_modules -Target "<DSH-RUNTIME-NODE_MODULES>"
+#    macOS / Linux：
+#    rm -rf node_modules && ln -s <DSH-RUNTIME-NODE_MODULES> node_modules
 
-# 3. 重启 dsh web（新 bundle 启动时读取；重启会断开当前会话）
+# 3. 装进当前机器的 profile（link 方式，改代码即时生效）：
+dsh plugin --profile web add "$PWD"      # PowerShell
+# dsh plugin --profile web add "$(pwd)" # bash
+
+# 4. 重启 dsh web（新 bundle 启动时读取；重启会断开当前会话）
 ```
 
 > 无需手改 `cordis.patch.yml`：本插件在 `package.json` 声明了 `dsh.bundle.patch`，
@@ -37,7 +45,7 @@ dsh plugin --profile web add "D:\desktop\DsHarness\dsh-plugin-overview"
 
 ## ⚠️ 跨实例陷阱（为什么必须用 junction）
 
-DSH 插件 link 安装后，插件代码位于运行时 node_modules **之外**（如 `D:\desktop\...`）。
+DSH 插件 link 安装后，插件代码位于运行时 node_modules **之外**（例如 `~/dsh-plugins/dsh-plugin-overview` 这类你自己的目录）。
 如果插件自带一份 npm 安装的 `@deepseek-ai/dsh-typert-protocol`，Node ESM 会把它解析成
 **另一个模块实例**：`Remote()` 装饰器写入的端点标记进的是这份实例的私有 WeakMap，而
 运行时 api-gateway 的 SRC 发现读的是**它自己那份**实例的 WeakMap——于是网关抛出
