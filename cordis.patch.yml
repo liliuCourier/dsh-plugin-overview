@@ -1,0 +1,6 @@
+# dsh-plugin-overview —— 插件全景。
+# 以 bundle 层身份安装（声明了 dsh.bundle.patch，`dsh plugin add` 后自动 reconcile 进
+# dsh.profile.bundles）。本补丁只插入自身一行，不修改任何官方行。
+- insert:
+    - id: dsh-plugin-overview
+      name: dsh-plugin-overview
